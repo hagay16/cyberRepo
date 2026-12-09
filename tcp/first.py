@@ -27,20 +27,49 @@ def is_valid_ip(ip):
 
     return res
 
-def does_ip_exist(ip):
+def HostExists(ip):
     """
-    check if ip "exists" in the network
-    :param ip
-    :return: True if
+    Check whether a host responds to ARP on the local network.
     """
+    if ip == "127.0.0.1":
+        return True
+
+    pack = Ether(dst="ff:ff:ff:ff:ff:ff") / ARP(pdst=ip)
+
+    answered, unanswered = srp(pack, timeout=2, verbose=False)
+
+    return len(answered) > 0
+
+
+def ScanPorts(ip):
+    """
+    Scan TCP ports 20-1024 and print open ports.
+    """
+    pack = IP(dst=ip) / TCP(dport=(20, 1024), flags="S")
+
+    answered, unanswered = sr(pack, timeout=3, inter=0.02, verbose=False)
+
+    for sent, received in answered:
+        if TCP in received and received[TCP].flags == "SA":
+            print("Open port:", sent[TCP].dport)
 
 
 while True:
     ip = input("enter ip: ")
+
     if (not is_valid_ip(ip)):
         print("invalid ip, please try again")
-        break
+        continue
 
+    if not HostExists(ip):
+        print("Host did not respond, please try again")
+        continue
+
+    print("Host found")
+    print("Scanning ports...")
+    ScanPorts(ip)
+    print("Scan completed")
+    break
 
 
 
