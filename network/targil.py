@@ -1,56 +1,70 @@
-
-
 def is_valid_ip(ip):
     """
-    check if ip is a valid ip
-    :param ip
-    :return: True if valid ,else False
+    Check if an IP is a valid IP address
+    :return: True if valid, otherwise False
     """
     parts = ip.split(".")
     res = True
-    if len(parts) != 4:  # Must have exactly 4 parts
+
+    if len(parts) != 4:
         res = False
     else:
         for part in parts:
-            # Check if the part is purely digits (rejects empty strings, spaces, or negatives)
-            if not part.isdigit():
+            if not part.isascii() or not part.isdigit():
                 res = False
             else:
-                # Reject leading zeros (e.g., "01" is invalid, "0" is valid)
                 if len(part) > 1 and part.startswith("0"):
                     res = False
                 else:
-                    num = int(part) # Convert to integer and check range 0-255
+                    num = int(part)
                     if num < 0 or num > 255:
                         res = False
 
     return res
 
 
+def check_match(ip, destination, mask):
+    """
+    Check whether an IP belongs to a given network
+    :param ip: User IP
+    :param destination: Network destination
+    :param mask: Network mask
+    :return: True if the addresses match
+    """
+    ip_parts = ip.split(".")
+    destination_parts = destination.split(".")
+    mask_parts = mask.split(".")
+
+    for i in range(4):
+        if (int(ip_parts[i]) & int(mask_parts[i])) != int(destination_parts[i]):
+            return False
+
+    return True
+
+
 def check_route_table(ip):
     """
-
-    :param destination ip
-    :return: print the interface ip
+    Find the interface for a destination IP
+    :param ip: User IP
+    :return: Interface IP address
     """
+    with open("route_table.txt", "r") as file:
+        lines = reversed(file.readlines())
 
+    for line in lines:
+        destination, mask, interface = line.split()
 
-with open("route_table.txt", "r") as file:
-    lines = reversed(file.readlines())
+        if check_match(ip, destination, mask):
+            return interface
 
-for line in lines:
-    print(line)
-
-
-
-
+    return None
 
 
 while True:
-    ip = input("enter ip: ")
+    ip = input("Enter IP: ")
 
-    if (not is_valid_ip(ip)):
-        print("invalid ip, please try again")
+    if not is_valid_ip(ip):
+        print("Invalid IP, please try again")
         continue
 
-
+    print("Interface:", check_route_table(ip))
